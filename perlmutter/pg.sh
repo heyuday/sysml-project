@@ -14,7 +14,8 @@ pg_init() {  # create the cluster once
     echo "port = 55440"
     echo "listen_addresses = '127.0.0.1'"
     echo "unix_socket_directories = '/tmp'"   # node-local; sockets on Lustre are unreliable
-    if ls "$AGENTSQL_PG_ENV"/lib/pg_stat_statements.so "$AGENTSQL_PG_ENV"/lib/postgresql/pg_stat_statements.so >/dev/null 2>&1; then
+    # the contrib module (used by the tests) sits in lib/ or lib/postgresql/ depending on the build
+    if [[ -e $AGENTSQL_PG_ENV/lib/pg_stat_statements.so || -e $AGENTSQL_PG_ENV/lib/postgresql/pg_stat_statements.so ]]; then
       echo "shared_preload_libraries = 'pg_stat_statements'"
       echo "pg_stat_statements.track = all"
     fi

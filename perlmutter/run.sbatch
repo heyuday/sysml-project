@@ -1,15 +1,16 @@
 #!/bin/bash
 # GPU job on ONE full node (4 x A100-40GB): PostgreSQL (TPC-H SF 10) + vLLM serving Qwen3-32B with TP = 4,
 # then the agent experiments given as arguments, run in order. Submit from the repo root:
-#   sbatch --time=00:45:00 perlmutter/run.sbatch smoke
-#   sbatch perlmutter/run.sbatch sweep:q10_returned_customer sweep:q5_nation_revenue \
-#                                concurrent:q10_returned_customer concurrent:q5_nation_revenue
+#   sbatch --time=00:45:00 perlmutter/run.sbatch smoke timings
+#   sbatch --time=06:00:00 perlmutter/run.sbatch sweep:q11_german_stock_part sweep:q10_returned_customer ...
+#   (see perlmutter/README.md for the full 7-task commands; Slurm bills only the time actually used)
 # Steps:
 #   smoke            1 sequential aware run of 4 agents on Q10 and on Q5; prints PASS/FAIL (answers, tool calls, reuse)
 #   timings          reference query timings on this node
 #   sweep:TASK       sequential, direct vs aware, $REPS reps          -> $OUT/TASK/
-#   concurrent:TASK  parallel + staggered (3 s gap) x direct/aware/aware-live, $REPS reps -> $OUT/concurrent-TASK/
-# Env: OUT (results/perlmutter-qwen32b), REPS (5). Cost: 1 node-hour per hour (regular QOS).
+#   concurrent:TASK  parallel + staggered (3 s gap) x direct/aware/aware-live, $CREPS reps -> $OUT/concurrent-TASK/
+# Env: OUT (results/perlmutter-qwen32b), REPS (5), CREPS (3): the same reps as Haiku batch 2 (results/tpch-sf10-b2).
+# Cost: 1 node-hour per hour (regular QOS).
 # vLLM flags = dbkv's full-node set (slurm/node_lib.sh): TP 4, util 0.9, max len 32768, prefix caching, hermes tool parser.
 #SBATCH --job-name=agentsql_gpu
 #SBATCH --account=m4999_g
@@ -24,7 +25,7 @@
 set -uo pipefail
 source perlmutter/env.sh
 source perlmutter/pg.sh
-OUT=${OUT:-results/perlmutter-qwen32b}; REPS=${REPS:-5}; mkdir -p "$OUT"
+OUT=${OUT:-results/perlmutter-qwen32b}; REPS=${REPS:-5}; CREPS=${CREPS:-3}; mkdir -p "$OUT"
 [[ $# -gt 0 ]] || { echo "usage: sbatch perlmutter/run.sbatch STEP..."; exit 1; }
 VLLM_PID=
 cleanup() { [[ -n $VLLM_PID ]] && kill -- -"$VLLM_PID" 2>/dev/null; pg_down; }
@@ -48,9 +49,15 @@ uv run --frozen python -c "import psycopg; psycopg.connect('postgresql://bench:b
 # --- vLLM ---
 LOG=$AGENTSQL_DATA/logs/vllm-${SLURM_JOB_ID:-local}.log
 echo "$(date -Is) starting vLLM $AGENTSQL_VLLM_MODEL (log $LOG)"
-setsid "$AGENTSQL_VLLM_ENV/bin/vllm" serve "$AGENTSQL_VLLM_MODEL" --port "$AGENTSQL_VLLM_PORT" \
-  --tensor-parallel-size 4 --gpu-memory-utilization 0.9 --max-model-len 32768 \
-  --enable-prefix-caching --seed 0 --enable-auto-tool-choice --tool-call-parser hermes > "$LOG" 2>&1 &
+# Same environment as dbkv's jobs: the Python module loaded and the venv activated (in a subshell, so our own
+# client keeps using uv's env). exec + setsid keep the PID = the process group we kill at the end.
+(
+  module load "$AGENTSQL_PY_MODULE" >/dev/null 2>&1
+  source "$AGENTSQL_VLLM_ENV/bin/activate"
+  exec setsid vllm serve "$AGENTSQL_VLLM_MODEL" --port "$AGENTSQL_VLLM_PORT" \
+    --tensor-parallel-size 4 --gpu-memory-utilization 0.9 --max-model-len 32768 \
+    --enable-prefix-caching --seed 0 --enable-auto-tool-choice --tool-call-parser hermes
+) > "$LOG" 2>&1 &
 VLLM_PID=$!
 t0=$SECONDS
 until curl -sf "http://127.0.0.1:$AGENTSQL_VLLM_PORT/health" >/dev/null; do
@@ -94,9 +101,9 @@ PY
     concurrent:*)
       t=${step#concurrent:}
       uv run --frozen python sweep.py "${V[@]}" --dataset tpch --task "$t" --delays 0 --schedules parallel,staggered \
-        --gap 3 --arms direct,aware,aware-live --reps "$REPS" --out "$OUT/concurrent-$t" 2>&1 | tee "$OUT/concurrent-$t.out" ;;
+        --gap 3 --arms direct,aware,aware-live --reps "$CREPS" --out "$OUT/concurrent-$t" 2>&1 | tee "$OUT/concurrent-$t.out" ;;
     *) echo "unknown step $step" ;;
   esac
 done
-cp "$LOG" "$OUT/vllm-${SLURM_JOB_ID:-local}.log" 2>/dev/null
+head -300 "$LOG" > "$OUT/vllm-${SLURM_JOB_ID:-local}-startup.log" 2>/dev/null   # server config + startup; full log stays in $LOG
 echo "$(date -Is) done"
