@@ -3,7 +3,7 @@
 # then the agent experiments given as arguments, run in order. Submit from the repo root:
 #   sbatch --time=00:45:00 perlmutter/run.sbatch smoke timings
 #   sbatch --time=01:30:00 perlmutter/run.sbatch smoke timings pilot:q10_returned_customer pilot:q9_green_profit
-#   sbatch --time=06:00:00 perlmutter/run.sbatch sweep:q11_german_stock_part sweep:q10_returned_customer ...
+#   sbatch --time=07:00:00 perlmutter/run.sbatch smoke timings sweep:q11_german_stock_part concurrent:q11_german_stock_part ...
 #   (see perlmutter/README.md for the full 7-task commands; Slurm bills only the time actually used)
 # Steps:
 #   smoke            1 sequential aware run of 4 agents on Q10 and on Q5; prints PASS/FAIL (answers, tool calls,
@@ -18,7 +18,7 @@
 # vLLM flags = dbkv's full-node set (slurm/node_lib.sh): TP 4, util 0.9, max len 32768, prefix caching, hermes tool parser.
 #SBATCH --job-name=agentsql_gpu
 #SBATCH --account=m4999_g
-#SBATCH --constraint=gpu&hbm40g
+#SBATCH --constraint=gpu          # 40 GB and 80 GB A100 nodes: a bigger pool, so a shorter queue wait
 #SBATCH --qos=regular
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -37,11 +37,13 @@ cleanup() { [[ -n $VLLM_PID ]] && kill -- -"$VLLM_PID" 2>/dev/null; pg_down; }
 trap cleanup EXIT
 export PGPASSWORD=bench
 
-# --- node check: exactly 4 x A100-SXM4-40GB (80GB nodes change memory behaviour) ---
+# --- node check: 4 x A100-SXM4, all the same size (40 GB or 80 GB; the type is recorded in machine-<job>.txt).
+# We compare cache arms within one job, so either size is fine; all arms of a job run on the same node. ---
 q=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits)
 echo "$q" | sed 's/^/gpu: /'
-bad=$(echo "$q" | awk -F', ' '$2 > 45000 || $2 < 39000 || $1 !~ /A100-SXM4/' | grep -c .)
-[[ $(echo "$q" | grep -c .) -ge 4 && $bad -eq 0 ]] || { echo "NODE CHECK FAILED"; exit 1; }
+bad=$(echo "$q" | awk -F', ' '$1 !~ /A100-SXM4/ || !(($2 > 39000 && $2 < 45000) || ($2 > 79000 && $2 < 85000))' | grep -c .)
+sizes=$(echo "$q" | awk -F', ' '{print $2}' | sort -u | grep -c .)
+[[ $(echo "$q" | grep -c .) -ge 4 && $bad -eq 0 && $sizes -eq 1 ]] || { echo "NODE CHECK FAILED"; exit 1; }
 { echo "date: $(date -u +%FT%TZ)"; echo "job: ${SLURM_JOB_ID:-local} host: $(hostname)"; echo "$q"
   lscpu | grep -E 'Model name|^CPU\(s\)'; free -g | head -2; postgres --version
   echo "repo: $(git rev-parse --short HEAD)"; } > "$OUT/machine-${SLURM_JOB_ID:-local}.txt"
