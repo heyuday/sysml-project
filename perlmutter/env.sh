@@ -12,7 +12,7 @@ export HF_HOME=$SCRATCH/huggingface
 export AGENTSQL_VLLM_MODEL=${AGENTSQL_VLLM_MODEL:-Qwen/Qwen3-32B}
 export AGENTSQL_VLLM_PORT=${AGENTSQL_VLLM_PORT:-8000}
 export AGENTSQL_VLLM_URL=http://127.0.0.1:$AGENTSQL_VLLM_PORT/v1
-export AGENTSQL_PY_MODULE=python/3.11-24.1.0
+export AGENTSQL_PY_MODULE=${AGENTSQL_PY_MODULE:-cray-python/3.11.7}   # python/3.11-24.1.0 (dbkv's) is gone from Perlmutter
 
 # Caches on $SCRATCH: $HOME doesn't support file locking from compute nodes (errno 524),
 # which breaks FlashInfer/uv/pip (dbkv jobs 60824576, 60825842).
