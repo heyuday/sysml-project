@@ -17,10 +17,15 @@ Run from the repo root, after cloning it onto Perlmutter (`$SCRATCH` is fine).
 ```bash
 bash perlmutter/setup.sh --model      # login node, in tmux: envs + Postgres + model download (~20-40 min)
 sbatch perlmutter/load.sbatch         # CPU job: Postgres cluster, shop seed, TPC-H SF 10, reference timings (~30 min)
-sbatch --time=00:45:00 perlmutter/run.sbatch smoke timings      # GPU smoke test: must print SMOKE PASS
+sbatch --time=01:30:00 perlmutter/run.sbatch smoke timings pilot:q10_returned_customer pilot:q9_green_profit
 ```
 
-Main runs: the **same 7 tasks and reps as Haiku batch 2** ([`results/tpch-sf10-b2/`](../results/tpch-sf10-b2/)), cheapest query first, so a job cut short still leaves complete tasks. Two jobs, because one would be long; Slurm bills only the time actually used.
+The last line is the **pilot** (about 1–1.5 node-hours): one GPU job that
+1. runs the smoke test (4 aware agents on Q10 and Q5; it must print `SMOKE PASS`, or the job skips everything after it),
+2. times the reference queries on the GPU node,
+3. runs a small comparison on Q10 (a ~4 s query) and Q9 (the heaviest, ~20 s), 2 reps each: agents one after another (no cache vs aware), and staggered 3 s apart (no cache vs aware-live). 16 runs in `results/perlmutter-qwen32b/pilot/`.
+
+Main runs, after the pilot looks right: the **same 7 tasks and reps as Haiku batch 2** ([`results/tpch-sf10-b2/`](../results/tpch-sf10-b2/)), cheapest query first, so a job cut short still leaves complete tasks. Two jobs, because one would be long; Slurm bills only the time actually used.
 
 ```bash
 T="q11_german_stock_part q2_min_cost_supplier q10_returned_customer q15_top_supplier q5_nation_revenue q3_shipping_priority q9_green_profit"

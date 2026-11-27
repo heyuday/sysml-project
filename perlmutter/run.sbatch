@@ -2,10 +2,14 @@
 # GPU job on ONE full node (4 x A100-40GB): PostgreSQL (TPC-H SF 10) + vLLM serving Qwen3-32B with TP = 4,
 # then the agent experiments given as arguments, run in order. Submit from the repo root:
 #   sbatch --time=00:45:00 perlmutter/run.sbatch smoke timings
+#   sbatch --time=01:30:00 perlmutter/run.sbatch smoke timings pilot:q10_returned_customer pilot:q9_green_profit
 #   sbatch --time=06:00:00 perlmutter/run.sbatch sweep:q11_german_stock_part sweep:q10_returned_customer ...
 #   (see perlmutter/README.md for the full 7-task commands; Slurm bills only the time actually used)
 # Steps:
-#   smoke            1 sequential aware run of 4 agents on Q10 and on Q5; prints PASS/FAIL (answers, tool calls, reuse)
+#   smoke            1 sequential aware run of 4 agents on Q10 and on Q5; prints PASS/FAIL (answers, tool calls,
+#                    reuse). On FAIL the remaining steps are skipped.
+#   pilot:TASK       small comparison, $PREPS reps (2): sequential direct vs aware, and staggered (3 s) direct vs
+#                    aware-live -> $OUT/pilot/TASK-{sequential,staggered}/
 #   timings          reference query timings on this node
 #   sweep:TASK       sequential, direct vs aware, $REPS reps          -> $OUT/TASK/
 #   concurrent:TASK  parallel + staggered (3 s gap) x direct/aware/aware-live, $CREPS reps -> $OUT/concurrent-TASK/
@@ -25,7 +29,8 @@
 set -uo pipefail
 source perlmutter/env.sh
 source perlmutter/pg.sh
-OUT=${OUT:-results/perlmutter-qwen32b}; REPS=${REPS:-5}; CREPS=${CREPS:-3}; mkdir -p "$OUT"
+OUT=${OUT:-results/perlmutter-qwen32b}; REPS=${REPS:-5}; CREPS=${CREPS:-3}; PREPS=${PREPS:-2}; STOP=0
+mkdir -p "$OUT/pilot"
 [[ $# -gt 0 ]] || { echo "usage: sbatch perlmutter/run.sbatch STEP..."; exit 1; }
 VLLM_PID=
 cleanup() { [[ -n $VLLM_PID ]] && kill -- -"$VLLM_PID" 2>/dev/null; pg_down; }
@@ -77,7 +82,7 @@ for step in "$@"; do
         uv run --frozen python run_agents.py "${V[@]}" --dataset tpch --task $t --agents 4 --scenario paraphrase \
           --schedule sequential --aware --log "$OUT/smoke/$t.jsonl"
       done
-      uv run --frozen python - "$OUT/smoke" <<'PY'
+      uv run --frozen python - "$OUT/smoke" <<'PY' || { echo "SMOKE FAILED: skipping the remaining steps"; STOP=1; }
 import glob, json, sys
 ok = True
 for f in sorted(glob.glob(sys.argv[1] + "/*.jsonl")):
@@ -91,6 +96,7 @@ for f in sorted(glob.glob(sys.argv[1] + "/*.jsonl")):
           f"llm errors {len(errs)}, follower reuse {len(hits)}")
     ok &= len(fin) == 4 and correct >= 3 and not errs and len(tools) > 0
 print("SMOKE PASS" if ok else "SMOKE FAIL (check the logs before any sweep)")
+sys.exit(0 if ok else 1)
 PY
       ;;
     timings) uv run --frozen python scripts/load_tpch.py --time-only | tee "$OUT/reference_timings_gpu_node.txt" ;;
@@ -102,8 +108,15 @@ PY
       t=${step#concurrent:}
       uv run --frozen python sweep.py "${V[@]}" --dataset tpch --task "$t" --delays 0 --schedules parallel,staggered \
         --gap 3 --arms direct,aware,aware-live --reps "$CREPS" --out "$OUT/concurrent-$t" 2>&1 | tee "$OUT/concurrent-$t.out" ;;
+    pilot:*)
+      t=${step#pilot:}
+      uv run --frozen python sweep.py "${V[@]}" --dataset tpch --task "$t" --delays 0 --schedules sequential \
+        --arms direct,aware --reps "$PREPS" --out "$OUT/pilot/$t-sequential" 2>&1 | tee "$OUT/pilot/$t-sequential.out"
+      uv run --frozen python sweep.py "${V[@]}" --dataset tpch --task "$t" --delays 0 --schedules staggered \
+        --gap 3 --arms direct,aware-live --reps "$PREPS" --out "$OUT/pilot/$t-staggered" 2>&1 | tee "$OUT/pilot/$t-staggered.out" ;;
     *) echo "unknown step $step" ;;
   esac
+  [[ $STOP == 1 ]] && break
 done
 head -300 "$LOG" > "$OUT/vllm-${SLURM_JOB_ID:-local}-startup.log" 2>/dev/null   # server config + startup; full log stays in $LOG
 echo "$(date -Is) done"
