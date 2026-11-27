@@ -113,11 +113,15 @@ class _AnthropicConversation:
 class OpenAIBackend:
     name = "openai"
 
-    def __init__(self, model: str, max_tokens: int = 4096):
+    def __init__(self, model: str, max_tokens: int = 4096, base_url: str | None = None,
+                 api_key: str | None = None, extra: dict | None = None):
         from openai import OpenAI
 
-        self.client = OpenAI()  # reads OPENAI_API_KEY / OPENAI_BASE_URL
+        # Without base_url/api_key it reads OPENAI_API_KEY / OPENAI_BASE_URL.
+        kw = {k: v for k, v in (("base_url", base_url), ("api_key", api_key)) if v}
+        self.client = OpenAI(**kw)
         self.model, self.max_tokens = model, max_tokens
+        self.extra = extra or {}  # extra request fields (sampling, vLLM chat_template_kwargs)
 
     def new_conversation(self, system, user, tools, task=None):
         return _OpenAIConversation(self, system, user, tools)
@@ -137,7 +141,7 @@ class _OpenAIConversation:
     def step(self) -> Turn:
         resp = self.b.client.chat.completions.create(
             model=self.b.model, messages=self.messages, tools=self.tools,
-            max_tokens=self.b.max_tokens,
+            max_tokens=self.b.max_tokens, **self.b.extra,
         )
         choice = resp.choices[0]
         msg = choice.message
@@ -222,6 +226,20 @@ def make_backend(kind: str, model: str | None = None, effort: str = "medium"):
         if not model:
             raise ValueError("--model is required for the openai backend")
         return OpenAIBackend(model)
+    if kind == "vllm":
+        # A local vLLM server (e.g. Qwen3 on Perlmutter), started with
+        # --enable-auto-tool-choice --tool-call-parser hermes. Qwen3 in non-thinking mode
+        # with Qwen's recommended non-thinking sampling (temperature 0.7, top_p 0.8, top_k 20),
+        # so repetitions vary the way an API model's do.
+        import os
+
+        return OpenAIBackend(
+            model or os.environ.get("AGENTSQL_VLLM_MODEL", "Qwen/Qwen3-32B"),
+            base_url=os.environ.get("AGENTSQL_VLLM_URL", "http://127.0.0.1:8000/v1"),
+            api_key="EMPTY",
+            extra=dict(temperature=0.7, top_p=0.8,
+                       extra_body={"top_k": 20, "chat_template_kwargs": {"enable_thinking": False}}),
+        )
     if kind == "mock":
         return MockBackend()
     raise ValueError(f"unknown backend {kind!r}")

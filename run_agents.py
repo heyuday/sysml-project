@@ -49,7 +49,7 @@ def main(argv=None) -> str:
     ap.add_argument("--schedule", choices=("sequential", "staggered", "parallel"), default="sequential")
     ap.add_argument("--gap", type=float, default=10.0, help="seconds between starts (staggered)")
     ap.add_argument("--cache", choices=("exact", "direct"), default="exact")
-    ap.add_argument("--backend", choices=("anthropic", "openai", "mock"), default="anthropic")
+    ap.add_argument("--backend", choices=("anthropic", "openai", "vllm", "mock"), default="anthropic")
     ap.add_argument("--model", default=None, help="default: claude-haiku-5-5 for anthropic")
     ap.add_argument("--effort", default="medium", help="anthropic effort: low|medium|high|xhigh|max")
     ap.add_argument("--aware", action="store_true",
