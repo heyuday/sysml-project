@@ -1,0 +1,20 @@
+  region               5 rows  gen    1.1s  total    1.1s
+  nation              25 rows  gen    1.2s  total    1.2s
+  part         2,000,000 rows  gen    1.5s  total    4.8s
+  supplier       100,000 rows  gen    1.5s  total    1.7s
+  partsupp     8,000,000 rows  gen    1.9s  total   16.1s
+  customer     1,500,000 rows  gen    1.4s  total    4.3s
+  orders      15,000,000 rows  gen    2.3s  total   29.3s
+  lineitem    59,986,052 rows  gen    6.2s  total  167.1s
+adding primary keys + ANALYZE ...
+primary keys added, ANALYZE done
+
+reference query timings (run 1 = cold-ish, runs 2-3 = warm):
+  q5_nation_revenue      answer=('INDIA',)  times=[7.3, 6.95, 7.02]s  runner-up=('CHINA',)
+  q10_returned_customer  answer=('Customer#001237537', 1237537)  times=[6.28, 6.19, 6.18]s  runner-up=('Customer#001116802', 1116802)
+  q3_shipping_priority   answer=(4791171,)  times=[7.32, 7.57, 7.21]s  runner-up=(46678469,)
+  q9_green_profit        answer=('SAUDI ARABIA',)  times=[21.69, 21.06, 20.76]s  runner-up=('KENYA',)
+  q11_german_stock_part  answer=(393251,)  times=[0.9, 0.9, 0.9]s  runner-up=(534271,)
+  q18_large_order_customer answer=('Customer#001287812', 42290181)  times=[47.84, 47.85, 47.38]s  runner-up=('Customer#000644812', 2745894)
+  q2_min_cost_supplier   answer=('Supplier#000030084',)  times=[2.98, 2.95, 2.95]s  runner-up=('Supplier#000099650',)
+  q15_top_supplier       answer=('Supplier#000069998', 69998)  times=[3.95, 3.92, 4.0]s  runner-up=('Supplier#000089897', 89897)

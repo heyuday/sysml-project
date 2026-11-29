@@ -1,0 +1,8 @@
+date: 2026-11-27T20:05:00Z
+host: nid004078
+CPU(s):                                  256
+Model name:                              AMD EPYC 7763 64-Core Processor
+CPU(s) scaling MHz:                      69%
+               total        used        free      shared  buff/cache   available
+Mem:             503          71         201           0         251         431
+postgres (PostgreSQL) 16.16

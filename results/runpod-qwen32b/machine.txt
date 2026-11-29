@@ -1,0 +1,12 @@
+date: 2026-11-29T22:13:51Z
+host: RunPod pod taohf8qpsz5y6r (secure cloud, US-MD-1)
+NVIDIA A100-SXM4-80GB, 81920 MiB, 595.112.07
+CPU(s):                                  128
+Model name:                              AMD EPYC 7742 64-Core Processor
+CPU(s) scaling MHz:                      75%
+nproc: 128
+               total        used        free      shared  buff/cache   available
+Mem:            2003          57        1132           1         825        1946
+overlay         250G  1.4G  249G   1% /
+postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+repo: 30a27f2

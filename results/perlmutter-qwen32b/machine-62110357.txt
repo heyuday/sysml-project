@@ -1,0 +1,13 @@
+date: 2026-11-27T23:49:21Z
+job: 62110357 host: nid003668
+NVIDIA A100-SXM4-40GB, 40960
+NVIDIA A100-SXM4-40GB, 40960
+NVIDIA A100-SXM4-40GB, 40960
+NVIDIA A100-SXM4-40GB, 40960
+CPU(s):                                  128
+Model name:                              AMD EPYC 7763 64-Core Processor
+CPU(s) scaling MHz:                      69%
+               total        used        free      shared  buff/cache   available
+Mem:             251          19         238           0           1         232
+postgres (PostgreSQL) 16.16
+repo: 30a27f2
