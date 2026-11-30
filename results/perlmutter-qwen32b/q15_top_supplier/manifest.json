@@ -1,0 +1,14 @@
+{
+ "dataset": "tpch",
+ "task": "q15_top_supplier",
+ "scenario": "paraphrase",
+ "agents": 4,
+ "reps": 5,
+ "delays": "0",
+ "schedules": "sequential",
+ "gap": 5.0,
+ "arms": "direct,aware",
+ "backend": "vllm",
+ "model": "Qwen/Qwen3-32B",
+ "out": "results/perlmutter-qwen32b/q15_top_supplier"
+}
