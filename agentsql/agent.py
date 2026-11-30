@@ -136,6 +136,9 @@ class Agent:
         self.backend, self.cache, self.log, self.max_steps = backend, cache, log, max_steps
         self.aware = aware or live
         self.live = live  # catalog shows running queries + re-check hint
+        # SQL texts that hit the statement timeout: not executed again by this agent
+        # (Qwen3-32B re-ran a 120 s query 17 times in a row until max_steps).
+        self._timed_out: set[str] = set()
 
     # -- tools ------------------------------------------------------------
     def _tool(self, step: int, name: str, args: dict) -> tuple[str, bool]:
@@ -160,10 +163,17 @@ class Agent:
         t_start = self.log.now()
         ev = dict(type="tool", agent=self.id, task=self.task.id, step=step,
                   tool=name, sql=sql, t_start=round(t_start, 4))
+        if sql.strip() in self._timed_out:
+            msg = ("this exact query already hit the statement timeout; it was not run again. "
+                   "Do not rerun it: write a different, cheaper query")
+            self.log.write(**ev, error=msg, refused="timed_out_before", hit=False, ms=0.0)
+            return f"SQL error: {msg}", True
         try:
             result, info = self.cache.run_sql(sql)
         except psycopg.Error as e:
             msg = (getattr(e.diag, "message_primary", None) or str(e)).strip()
+            if isinstance(e, psycopg.errors.QueryCanceled):  # SQLSTATE 57014: statement timeout
+                self._timed_out.add(sql.strip())
             self.log.write(**ev, error=msg, hit=False,
                            ms=round((self.log.now() - t_start) * 1000, 3))
             return f"SQL error: {msg}", True
