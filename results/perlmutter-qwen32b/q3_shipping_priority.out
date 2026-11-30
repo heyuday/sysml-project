@@ -1,0 +1,16 @@
+[1/10] direct-d0-sequential-r0
+[2/10] aware-d0-sequential-r0
+[3/10] direct-d0-sequential-r1
+[4/10] aware-d0-sequential-r1
+[5/10] direct-d0-sequential-r2
+[6/10] aware-d0-sequential-r2
+[7/10] direct-d0-sequential-r3
+[8/10] aware-d0-sequential-r3
+[9/10] direct-d0-sequential-r4
+[10/10] aware-d0-sequential-r4
+
+Followers = agents 1..N-1 (mean per agent); 'reused' = cache hits + waits on a running query; 'heavy runs' = analytical queries that executed >= 1 s; values are mean±sd across reps.
+delay schedule   arm         n correct  follower wall s  LLM calls      LLM s      SQL s  reused  waits  all-agent s  heavy runs   leader s  makespan s   DB s/run        in tok
+-- dataset=tpch task=q3_shipping_priority
+    0 sequential direct      5  18/20          13.9±2.4    6.5±0.4    5.6±0.9    8.3±1.8    0.00   0.00     14.8±1.6     5.0±0.7   17.3±5.3    59.0±6.5   36.5±5.4    25602±3972
+    0 sequential aware       5  20/20           3.8±0.4    3.3±0.6    3.8±0.4    0.0±0.0    1.00   0.00      8.4±0.4     2.2±0.4   22.2±0.7    33.6±1.6   14.8±0.2    22842±2152

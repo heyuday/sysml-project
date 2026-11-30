@@ -1,0 +1,28 @@
+[1/18] direct-d0-parallel-r0
+[2/18] aware-d0-parallel-r0
+[3/18] aware-live-d0-parallel-r0
+[4/18] direct-d0-staggered-r0
+[5/18] aware-d0-staggered-r0
+[6/18] aware-live-d0-staggered-r0
+[7/18] direct-d0-parallel-r1
+[8/18] aware-d0-parallel-r1
+[9/18] aware-live-d0-parallel-r1
+[10/18] direct-d0-staggered-r1
+[11/18] aware-d0-staggered-r1
+[12/18] aware-live-d0-staggered-r1
+[13/18] direct-d0-parallel-r2
+[14/18] aware-d0-parallel-r2
+[15/18] aware-live-d0-parallel-r2
+[16/18] direct-d0-staggered-r2
+[17/18] aware-d0-staggered-r2
+[18/18] aware-live-d0-staggered-r2
+
+Followers = agents 1..N-1 (mean per agent); 'reused' = cache hits + waits on a running query; 'heavy runs' = analytical queries that executed >= 1 s; values are mean±sd across reps.
+delay schedule   arm         n correct  follower wall s  LLM calls      LLM s      SQL s  reused  waits  all-agent s  heavy runs   leader s  makespan s   DB s/run        in tok
+-- dataset=tpch task=q3_shipping_priority
+    0 parallel   direct      3   9/12          14.7±2.6    6.3±0.3    5.2±0.8    9.4±1.8    0.00   0.00     14.3±1.5     4.3±0.6   13.1±1.9    18.3±3.7   37.1±3.8    19947±3557
+    0 parallel   aware       3  11/12          19.9±4.8    7.6±0.4    5.8±0.2   14.1±4.7    0.00   0.00     21.7±2.8     6.3±0.6   27.1±5.0   35.4±11.3  62.1±12.2    38918±3562
+    0 parallel   aware-live  3  11/12          18.4±2.3    7.6±0.2    6.4±0.5   12.0±2.2    0.11   0.11     18.6±0.2     5.7±0.6   19.3±6.9    23.5±0.1   46.3±7.2     39246±955
+    0 staggered  direct      3  10/12          12.0±0.1    5.9±0.2    4.4±0.3    7.7±0.2    0.00   0.00     13.1±2.0     4.3±0.6   16.1±7.6    22.0±2.5   34.2±6.0    19024±3953
+    0 staggered  aware       3  11/12          23.4±6.3    8.2±0.2    6.4±0.5   17.0±6.3    0.00   0.00     23.3±4.8     7.0±1.0   23.2±0.3   46.5±18.4  66.5±18.7    46004±5241
+    0 staggered  aware-live  3  11/12           9.1±2.2    4.0±1.7    4.1±1.1    5.0±1.1    0.67   0.67     18.1±5.4     4.0±0.0  45.1±26.3   45.1±26.2  47.5±24.0    28748±5763
