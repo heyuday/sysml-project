@@ -1,0 +1,10 @@
+
+reference query timings (run 1 = cold-ish, runs 2-3 = warm):
+  q5_nation_revenue      answer=('INDIA',)  times=[40.19, 6.76, 6.5]s  runner-up=('CHINA',)
+  q10_returned_customer  answer=('Customer#001237537', 1237537)  times=[5.68, 5.69, 5.62]s  runner-up=('Customer#001116802', 1116802)
+  q3_shipping_priority   answer=(4791171,)  times=[6.89, 6.9, 6.93]s  runner-up=(46678469,)
+  q9_green_profit        answer=('SAUDI ARABIA',)  times=[32.0, 16.09, 15.93]s  runner-up=('KENYA',)
+  q11_german_stock_part  answer=(393251,)  times=[0.71, 0.71, 0.71]s  runner-up=(534271,)
+  q18_large_order_customer answer=('Customer#001287812', 42290181)  times=[37.96, 33.2, 33.3]s  runner-up=('Customer#000644812', 2745894)
+  q2_min_cost_supplier   answer=('Supplier#000030084',)  times=[2.74, 2.5, 2.5]s  runner-up=('Supplier#000099650',)
+  q15_top_supplier       answer=('Supplier#000069998', 69998)  times=[3.26, 3.24, 3.26]s  runner-up=('Supplier#000089897', 89897)
