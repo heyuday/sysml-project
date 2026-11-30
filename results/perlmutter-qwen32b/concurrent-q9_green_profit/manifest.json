@@ -1,0 +1,14 @@
+{
+ "dataset": "tpch",
+ "task": "q9_green_profit",
+ "scenario": "paraphrase",
+ "agents": 4,
+ "reps": 3,
+ "delays": "0",
+ "schedules": "parallel,staggered",
+ "gap": 3.0,
+ "arms": "direct,aware,aware-live",
+ "backend": "vllm",
+ "model": "Qwen/Qwen3-32B",
+ "out": "results/perlmutter-qwen32b/concurrent-q9_green_profit"
+}

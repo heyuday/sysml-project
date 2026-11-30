@@ -1,0 +1,28 @@
+[1/18] direct-d0-parallel-r0
+[2/18] aware-d0-parallel-r0
+[3/18] aware-live-d0-parallel-r0
+[4/18] direct-d0-staggered-r0
+[5/18] aware-d0-staggered-r0
+[6/18] aware-live-d0-staggered-r0
+[7/18] direct-d0-parallel-r1
+[8/18] aware-d0-parallel-r1
+[9/18] aware-live-d0-parallel-r1
+[10/18] direct-d0-staggered-r1
+[11/18] aware-d0-staggered-r1
+[12/18] aware-live-d0-staggered-r1
+[13/18] direct-d0-parallel-r2
+[14/18] aware-d0-parallel-r2
+[15/18] aware-live-d0-parallel-r2
+[16/18] direct-d0-staggered-r2
+[17/18] aware-d0-staggered-r2
+[18/18] aware-live-d0-staggered-r2
+
+Followers = agents 1..N-1 (mean per agent); 'reused' = cache hits + waits on a running query; 'heavy runs' = analytical queries that executed >= 1 s; values are mean±sd across reps.
+delay schedule   arm         n correct  follower wall s  LLM calls      LLM s      SQL s  reused  waits  all-agent s  heavy runs   leader s  makespan s   DB s/run        in tok
+-- dataset=tpch task=q9_green_profit
+    0 parallel   direct      3   0/12          14.4±0.8    8.3±0.0    5.5±0.1    8.9±0.7    0.00   0.00     16.4±1.5     4.3±0.6   22.6±5.2    22.6±5.2   42.3±5.3    30713±4849
+    0 parallel   aware       3   1/12         36.9±21.1   10.4±0.2    9.4±0.6  27.5±20.5    0.00   0.00    38.1±12.4     7.3±0.6  41.8±14.7   79.6±52.0  75.6±22.2    59777±1285
+    0 parallel   aware-live  3   0/12         37.3±20.4   10.4±0.2    9.6±0.8  27.7±20.4    0.00   0.00    33.3±14.8     7.0±1.0   21.5±5.9   65.3±63.7  57.6±14.6    61613±4383
+    0 staggered  direct      3   0/12          12.9±0.3    8.3±0.0    5.6±0.2    7.3±0.2    0.00   0.00     13.2±0.3     4.0±0.0   14.1±0.5    20.1±0.3   29.7±1.4     28373±834
+    0 staggered  aware       3   3/12         25.7±12.8    9.2±1.0    8.2±0.6  17.5±12.3    0.67   0.11     25.9±6.8     6.0±2.0  26.4±14.0   50.4±23.8  69.2±28.3   61165±11521
+    0 staggered  aware-live  3   3/12          12.1±2.7    6.3±1.5    5.8±1.7    6.3±1.0    0.67   0.67     13.3±3.0     2.3±0.6   16.7±4.3    21.3±4.4   20.4±3.8    33900±7137
